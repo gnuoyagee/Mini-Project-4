@@ -3,6 +3,36 @@ import { Link, useNavigate, useParams } from "react-router-dom";
 import { API_URL } from "../api/books";
 import CoverGenerator from "../components/CoverGenerator";
 
+function BookReactionButtons() {
+  const [myReaction, setMyReaction] = useState(null);
+
+  function handleReaction(type) {
+    setMyReaction((previous) => previous === type ? null : type);
+  }
+
+  return (
+    <div className="my-3">
+      <div className="d-flex gap-2 flex-wrap" role="group" aria-label="책에 대한 반응">
+        <button
+          type="button"
+          className={`btn btn-sm ${myReaction === "LIKE" ? "btn-primary" : "btn-outline-primary"}`}
+          aria-pressed={myReaction === "LIKE"}
+          onClick={() => handleReaction("LIKE")}
+        >
+          👍 좋아요 {myReaction === "LIKE" ? 1 : 0}
+        </button>
+        <button
+          type="button"
+          className={`btn btn-sm ${myReaction === "DISLIKE" ? "btn-danger" : "btn-outline-danger"}`}
+          aria-pressed={myReaction === "DISLIKE"}
+          onClick={() => handleReaction("DISLIKE")}
+        >
+          👎 싫어요 {myReaction === "DISLIKE" ? 1 : 0}
+        </button>
+      </div>
+    </div>
+  );
+}
 export default function BookDetail() {
   const { id } = useParams(); // id 읽기
   const navigate = useNavigate();
@@ -130,9 +160,12 @@ export default function BookDetail() {
 
       {!loading && !error && book && (
         <>
-          <div className="d-flex align-items-end gap-2 flex-wrap">
-            <h1 className="h3 mb-0">{book.title}</h1>
-            <span className="text-muted me-auto">{book.author}</span>
+          <div
+            className="d-flex align-items-end gap-2 flex-wrap border-bottom border-1 pb-2"
+            style={{ "--bs-border-color": "#7cc8c6" }}
+          >
+            <h1 className="h2 mb-0">{book.title}</h1>
+            <span className="h5 mb-0 me-auto">{book.author}</span>
 
             <button
               type="button"
@@ -152,9 +185,7 @@ export default function BookDetail() {
             </button>
           </div>
 
-          <hr />
-
-          <div className="card shadow-sm border-0 mt-2">
+          <div className="card card-outline shadow-sm mt-4">
             <div className="card-body p-4">
               <div className="row g-4">
                 <div className="col-12 col-md-4 text-center">
@@ -162,13 +193,13 @@ export default function BookDetail() {
                     <img
                       src={book.coverImageUrl}
                       alt={`${book.title} 표지`}
-                      className="img-fluid rounded shadow"
-                      style={{ maxWidth: 240 }}
+                      className="d-block mx-auto rounded shadow"
+                      style={{ width: "100%", maxWidth: 240, height: "auto" }}
                     />
                   ) : (
                     <div
                       className="bg-light text-muted rounded d-flex align-items-center justify-content-center mx-auto"
-                      style={{ width: 200, height: 300 }}
+                      style={{ width: "100%", maxWidth: 200, aspectRatio: "2 / 3" }}
                     >
                       표지 없음
                     </div>
@@ -190,9 +221,11 @@ export default function BookDetail() {
 
                 <div className="col-12 col-md-8">
                   <h2 className="h5">책 내용</h2>
-                  <p style={{ whiteSpace: "pre-wrap" }}>
+                  <p style={{ whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}>
                     {book.content || "등록된 도서 소개가 없어요."}
                   </p>
+
+                  <BookReactionButtons key={id} />
 
                   <hr />
 
@@ -217,7 +250,7 @@ export default function BookDetail() {
           )}
 
           <div className="text-center mt-5">
-            <Link to="/" className="btn btn-outline-secondary">
+            <Link to="/books" className="btn btn-outline-secondary">
               도서 목록으로 돌아가기
             </Link>
           </div>
@@ -225,14 +258,18 @@ export default function BookDetail() {
           <dialog
             ref={deleteDialog}
             aria-labelledby="delete-title"
-            className="rounded-3 border-0 shadow p-3 text-center m-auto"
-            style={{ width: 260, maxWidth: "calc(100vw - 32px)" }}
+            className="rounded-3 shadow p-3 text-center m-auto"
+            style={{
+              width: 340,
+              maxWidth: "calc(100vw - 32px)",
+              border: "1px solid #7cc8c6",
+            }}
             onCancel={(event) => {
               if (deleting) event.preventDefault();
             }}
             onClose={() => {
               // 삭제 완료 상태에서 팝업을 닫으면 목록으로 이동
-              if (deleteDone) window.location.replace("/");
+              if (deleteDone) window.location.replace("/books");
             }}
           >
             <p id="delete-title" className="mb-3">
@@ -284,3 +321,6 @@ export default function BookDetail() {
     </section>
   );
 }
+
+
+
