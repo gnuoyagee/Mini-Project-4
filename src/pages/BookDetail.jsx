@@ -3,6 +3,36 @@ import { Link, useNavigate, useParams } from "react-router-dom";
 import { API_URL } from "../api/books";
 import CoverGenerator from "../components/CoverGenerator";
 
+function BookReactionButtons() {
+  const [myReaction, setMyReaction] = useState(null);
+
+  function handleReaction(type) {
+    setMyReaction((previous) => previous === type ? null : type);
+  }
+
+  return (
+    <div className="my-3">
+      <div className="d-flex gap-2 flex-wrap" role="group" aria-label="책에 대한 반응">
+        <button
+          type="button"
+          className={`btn btn-sm ${myReaction === "LIKE" ? "btn-primary" : "btn-outline-primary"}`}
+          aria-pressed={myReaction === "LIKE"}
+          onClick={() => handleReaction("LIKE")}
+        >
+          👍 좋아요 {myReaction === "LIKE" ? 1 : 0}
+        </button>
+        <button
+          type="button"
+          className={`btn btn-sm ${myReaction === "DISLIKE" ? "btn-danger" : "btn-outline-danger"}`}
+          aria-pressed={myReaction === "DISLIKE"}
+          onClick={() => handleReaction("DISLIKE")}
+        >
+          👎 싫어요 {myReaction === "DISLIKE" ? 1 : 0}
+        </button>
+      </div>
+    </div>
+  );
+}
 export default function BookDetail() {
   const { id } = useParams(); // id 읽기
   const navigate = useNavigate();
@@ -195,6 +225,8 @@ export default function BookDetail() {
                     {book.content || "등록된 도서 소개가 없어요."}
                   </p>
 
+                  <BookReactionButtons key={id} />
+
                   <hr />
 
                   <p className="small text-muted mb-1">
@@ -289,3 +321,6 @@ export default function BookDetail() {
     </section>
   );
 }
+
+
+
