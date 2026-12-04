@@ -22,11 +22,14 @@ export default function Layout() {
             </NavLink>
 
             <NavLink className="nav-link nav-pill" to="/books" end>
-              📚 <span className="d-none d-sm-inline">도서 </span>목록
+              📚<span className="d-none d-sm-inline"> 도서 </span>목록
             </NavLink>
 
             <NavLink className="nav-link nav-pill" to="/books/new" end>
-              📝 <span className="d-none d-sm-inline">새 </span>도서 등록
+              📝<span className="d-none d-sm-inline"> 새 </span>도서 등록
+            </NavLink>
+            <NavLink className="nav-link nav-pill" to="/auth/login" end>
+              🔐<span className="d-none d-sm-inline"> 로그인</span>
             </NavLink>
           </div>
         </div>

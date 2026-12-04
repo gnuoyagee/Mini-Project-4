@@ -1,0 +1,127 @@
+import { useState, useRef } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { API_URL } from '../api/books';
+
+export default function Login() {
+	const [email, setEmail] = useState("");
+	const [password, setPassword] = useState("");
+	const navigate = useNavigate();
+
+	// alert() 대신 쓰는 자체 팝업. done이 true면 팝업을 닫을 때 목록으로 이동
+	const [notice, setNotice] = useState({ text: "", done: false });
+	const noticeDialog = useRef(null);
+
+	// 아이디/비밀번호 입력 이벤트 핸들러
+	function handleEmailChange(event) {
+		setEmail(event.target.value);
+  }
+	function handlePasswordChange(event) {
+		setPassword(event.target.value);
+  }
+
+	function showNotice(text, done = false) {
+    setNotice({ text, done });
+    noticeDialog.current?.showModal();
+  }
+
+  const handleLogin = async (event) => {
+    event.preventDefault();
+
+		if(!email.trim() || !password.trim()) {
+			showNotice("⚠️ 아이디, 비밀번호를 모두 입력해 주세요.");
+			return;
+		}
+    try {
+	/*
+
+		const res = await fetch(`API_URL/auth/login`, {
+				method: 'POST',
+				headers: {'Content-Type': 'application/json'},
+				body: JSON.stringify({
+					"email": email,
+					"password": password}),
+			});
+		if (!res.ok) throw new Error(`HTTP ${res.status}`);
+
+		const data = await res.json();
+		localStorage.setItem('accessToken', data.accessToken); // 필드명은 서버 응답에 맞출 것
+	*/
+
+      // 팝업의 '확인'을 누르거나 닫으면 목록으로 이동 (dialog의 onClose 참고)
+      showNotice("✅ 로그인에 성공했습니다.", true);
+    } catch (err) {
+      showNotice("⚠️ 로그인에 실패했습니다.\n" + err.message);
+    }
+  };
+
+	return (
+		<div className="col-md-8 col-lg-5 mx-auto">
+			<div className="card card-outline shadow-sm">
+				<div className="card-body p-4">
+					<h1 className="h3 mb-4">🔐 로그인</h1>
+					<p className="mb-4">이메일과 비밀번호를 입력하세요</p>
+					<hr />
+					<form onSubmit={handleLogin}>
+						<div className="mb-3">
+							<label htmlFor="login-email" className="form-label">이메일</label>
+							<input
+								id="login-email"
+								name="email"
+								type="text"
+								className="form-control"
+								placeholder="이메일을 입력하세요"
+								value={email}
+								onChange={handleEmailChange}
+							/>
+						</div>
+						<div className="mb-4">
+							<label htmlFor="login-password" className="form-label">비밀번호</label>
+							<input
+								id="login-password"
+								name="password"
+								type="password"
+								className="form-control"
+								placeholder="비밀번호를 입력하세요"
+								value={password}
+								onChange={handlePasswordChange}
+							/>
+						</div>
+						<div className="d-flex gap-2 justify-content-end">
+							<button type="button" className="btn btn-outline-secondary">
+								📝 회원가입
+							</button>
+							<button type="submit" className="btn btn-primary">
+								🔑 로그인
+							</button>
+						</div>
+					</form>
+				</div>
+			</div>
+
+			<dialog
+				ref={noticeDialog}
+				aria-labelledby="notice-text"
+				className="rounded-3 shadow p-3 text-center m-auto"
+				style={{
+					width: 340,
+					maxWidth: "calc(100vw - 32px)",
+					border: "1px solid #7cc8c6",
+				}}
+				onClose={() => {
+					if (notice.done) navigate('/books');
+				}}
+			>
+				<p id="notice-text" className="mb-3" style={{ whiteSpace: "pre-line" }}>
+					{notice.text}
+				</p>
+				<button
+					type="button"
+					className="btn btn-primary btn-sm"
+					onClick={() => noticeDialog.current?.close()}
+				>
+					확인
+				</button>
+			</dialog>
+		</div>
+	);
+}
