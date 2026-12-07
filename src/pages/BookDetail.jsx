@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { API_URL } from "../api/books";
+import BookComments from "../components/BookComments";
 import CoverGenerator from "../components/CoverGenerator";
 
 function BookReactionButtons() {
@@ -248,6 +249,8 @@ export default function BookDetail() {
               <CoverGenerator book={book} onGenerated={handleCoverGenerated} />
             </div>
           )}
+
+          <BookComments key={id} bookId={id} />
 
           <div className="text-center mt-5">
             <Link to="/books" className="btn btn-outline-secondary">
