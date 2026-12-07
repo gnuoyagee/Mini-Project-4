@@ -1,11 +1,17 @@
 import { useState, useRef } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { API_URL } from '../api/books';
 
 export default function Login() {
 	const [email, setEmail] = useState("");
 	const [password, setPassword] = useState("");
 	const navigate = useNavigate();
+	const { state } = useLocation();
+	const bookPath = state?.returnTo;
+	const returnTo = typeof bookPath === "string" && /^\/books\/[^/?#]+$/.test(bookPath)
+		? bookPath
+		: "/books";
+	const [submitting, setSubmitting] = useState(false);
 
 	// alert() 대신 쓰는 자체 팝업. done이 true면 팝업을 닫을 때 목록으로 이동
 	const [notice, setNotice] = useState({ text: "", done: false });
@@ -31,26 +37,31 @@ export default function Login() {
 			showNotice("⚠️ 아이디, 비밀번호를 모두 입력해 주세요.");
 			return;
 		}
+    if (submitting) return;
+    setSubmitting(true);
     try {
-	/*
+      const url = new URL("/auth/login", API_URL);
+      const response = await fetch(url, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email: email.trim(), password }),
+      });
+      if (!response.ok) {
+        const error = await response.json().catch(() => null);
+        throw new Error(error?.message || `로그인 요청 실패 (HTTP ${response.status})`);
+      }
 
-		const res = await fetch(`API_URL/auth/login`, {
-				method: 'POST',
-				headers: {'Content-Type': 'application/json'},
-				body: JSON.stringify({
-					"email": email,
-					"password": password}),
-			});
-		if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const data = await response.json();
+      if (typeof data.accessToken !== "string" || !data.accessToken.trim()) {
+        throw new Error("로그인 응답에 인증 토큰이 없습니다.");
+      }
 
-		const data = await res.json();
-		localStorage.setItem('accessToken', data.accessToken); // 필드명은 서버 응답에 맞출 것
-	*/
-
-      // 팝업의 '확인'을 누르거나 닫으면 목록으로 이동 (dialog의 onClose 참고)
+      localStorage.setItem("accessToken", data.accessToken);
       showNotice("✅ 로그인에 성공했습니다.", true);
     } catch (err) {
       showNotice("⚠️ 로그인에 실패했습니다.\n" + err.message);
+    } finally {
+      setSubmitting(false);
     }
   };
 
@@ -90,8 +101,8 @@ export default function Login() {
 							<button type="button" className="btn btn-outline-secondary">
 								📝 회원가입
 							</button>
-							<button type="submit" className="btn btn-primary">
-								🔑 로그인
+							<button type="submit" className="btn btn-primary" disabled={submitting}>
+								{submitting ? "로그인 중…" : "🔑 로그인"}
 							</button>
 						</div>
 					</form>
@@ -108,7 +119,7 @@ export default function Login() {
 					border: "1px solid #7cc8c6",
 				}}
 				onClose={() => {
-					if (notice.done) navigate('/books');
+					if (notice.done) navigate(returnTo, { replace: true });
 				}}
 			>
 				<p id="notice-text" className="mb-3" style={{ whiteSpace: "pre-line" }}>
