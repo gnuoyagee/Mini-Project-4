@@ -5,14 +5,58 @@ import BookComments from "../components/BookComments";
 import CoverGenerator from "../components/CoverGenerator";
 
 function BookReactionButtons() {
+  const { id } = useParams();
+  const navigate = useNavigate();
+  const loginDialog = useRef(null);
   const [myReaction, setMyReaction] = useState(null);
 
   function handleReaction(type) {
+    // 로그인 처리에서 사용하는 토큰 저장 위치와 일치시키기
+    const accessToken = localStorage.getItem("accessToken");
+    if (!accessToken || !accessToken.trim()) {
+      loginDialog.current?.showModal();
+      return;
+    }
     setMyReaction((previous) => previous === type ? null : type);
   }
 
   return (
     <div className="my-3">
+      <dialog
+        ref={loginDialog}
+        aria-labelledby="reaction-login-title"
+        className="rounded-3 shadow p-4 text-center m-auto"
+        style={{
+          width: 300,
+          maxWidth: "calc(100vw - 32px)",
+          border: "1px solid #7cc8c6",
+        }}
+      >
+        <p id="reaction-login-title" className="mb-4">
+          로그인 후 이용할 수 있어요.<br />
+          로그인하시겠어요?
+        </p>
+        <div className="d-flex justify-content-center gap-2">
+          <button
+            type="button"
+            className="btn btn-primary"
+            onClick={() => {
+              loginDialog.current?.close();
+              navigate("/auth/login", { state: { returnTo: `/books/${encodeURIComponent(id)}` } });
+            }}
+          >
+            로그인
+          </button>
+          <button
+            type="button"
+            className="btn btn-outline-secondary"
+            autoFocus
+            onClick={() => loginDialog.current?.close()}
+          >
+            취소
+          </button>
+        </div>
+      </dialog>
       <div className="d-flex gap-2 flex-wrap" role="group" aria-label="책에 대한 반응">
         <button
           type="button"
@@ -324,6 +368,9 @@ export default function BookDetail() {
     </section>
   );
 }
+
+
+
 
 
 
