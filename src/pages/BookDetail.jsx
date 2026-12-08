@@ -9,15 +9,109 @@ function BookReactionButtons() {
   const navigate = useNavigate();
   const loginDialog = useRef(null);
   const [myReaction, setMyReaction] = useState(null);
+  const [counts, setCounts] = useState(null);
+  const [reactionLoading, setReactionLoading] = useState(true);
+  const [reactionError, setReactionError] = useState("");
+  const [saving, setSaving] = useState(false);
+  const savingRef = useRef(false);
 
-  function handleReaction(type) {
+  useEffect(() => {
+    const controller = new AbortController();
+
+    async function loadReaction() {
+      setReactionLoading(true);
+      setReactionError("");
+
+      try {
+        const accessToken = localStorage.getItem("accessToken");
+        const response = await fetch(
+          `${API_URL}/${encodeURIComponent(id)}/reaction`,
+          {
+            signal: controller.signal,
+            headers: accessToken?.trim()
+              ? { Authorization: `Bearer ${accessToken}` }
+              : {},
+          }
+        );
+        const data = await response.json().catch(() => null);
+
+        if (!response.ok || !data) {
+          throw new Error(
+            data?.message || `반응 조회에 실패했습니다. (${response.status})`
+          );
+        }
+
+        if (controller.signal.aborted) return;
+        setMyReaction(data.myReaction);
+        setCounts(data);
+      } catch (error) {
+        if (!controller.signal.aborted) {
+          setReactionError(error.message || "반응을 불러오지 못했습니다.");
+        }
+      } finally {
+        if (!controller.signal.aborted) {
+          setReactionLoading(false);
+        }
+      }
+    }
+
+    loadReaction();
+    return () => controller.abort();
+  }, [id]);
+
+  async function handleReaction(type) {
+    if (savingRef.current || reactionLoading || !counts) return;
     // 로그인 처리에서 사용하는 토큰 저장 위치와 일치시키기
     const accessToken = localStorage.getItem("accessToken");
     if (!accessToken || !accessToken.trim()) {
       loginDialog.current?.showModal();
       return;
     }
-    setMyReaction((previous) => previous === type ? null : type);
+
+    const cancel = myReaction === type;
+    savingRef.current = true;
+    setSaving(true);
+
+    try {
+      const response = await fetch(
+        `${API_URL}/${encodeURIComponent(id)}/reaction`,
+        {
+          method: cancel ? "DELETE" : "PUT",
+          headers: {
+            Authorization: `Bearer ${accessToken}`,
+            ...(!cancel && { "Content-Type": "application/json" }),
+          },
+          ...(!cancel && {
+            body: JSON.stringify({ type }),
+          }),
+        }
+      );
+
+      if (response.status === 401) {
+        loginDialog.current?.showModal();
+        return;
+      }
+
+      const data = await response.json().catch(() => null);
+
+      if (!response.ok) {
+        throw new Error(
+          data?.message || `저장에 실패했습니다. (${response.status})`
+        );
+      }
+
+      if (!data) {
+        throw new Error("서버 응답을 확인할 수 없습니다.");
+      }
+
+      setMyReaction(data.myReaction);
+      setCounts(data);
+    } catch (error) {
+      alert(error.message || "서버에 연결할 수 없습니다.");
+    } finally {
+      savingRef.current = false;
+      setSaving(false);
+    }
   }
 
   return (
@@ -42,7 +136,9 @@ function BookReactionButtons() {
             className="btn btn-primary"
             onClick={() => {
               loginDialog.current?.close();
-              navigate("/auth/login", { state: { returnTo: `/books/${encodeURIComponent(id)}` } });
+              navigate("/auth/login", {
+                state: { returnTo: `/books/${encodeURIComponent(id)}` },
+              });
             }}
           >
             로그인
@@ -57,27 +153,33 @@ function BookReactionButtons() {
           </button>
         </div>
       </dialog>
+      {reactionError && (
+        <p className="text-danger small" role="alert">{reactionError}</p>
+      )}
       <div className="d-flex gap-2 flex-wrap" role="group" aria-label="책에 대한 반응">
         <button
           type="button"
           className={`btn btn-sm ${myReaction === "LIKE" ? "btn-primary" : "btn-outline-primary"}`}
           aria-pressed={myReaction === "LIKE"}
+          disabled={reactionLoading || saving || !counts}
           onClick={() => handleReaction("LIKE")}
         >
-          👍 좋아요 {myReaction === "LIKE" ? 1 : 0}
+          👍 좋아요 {counts?.likeCount ?? 0}
         </button>
         <button
           type="button"
           className={`btn btn-sm ${myReaction === "DISLIKE" ? "btn-danger" : "btn-outline-danger"}`}
           aria-pressed={myReaction === "DISLIKE"}
+          disabled={reactionLoading || saving || !counts}
           onClick={() => handleReaction("DISLIKE")}
         >
-          👎 싫어요 {myReaction === "DISLIKE" ? 1 : 0}
+          👎 싫어요 {counts?.dislikeCount ?? 0}
         </button>
       </div>
     </div>
   );
 }
+
 export default function BookDetail() {
   const { id } = useParams(); // id 읽기
   const navigate = useNavigate();
@@ -145,7 +247,6 @@ export default function BookDetail() {
       timeZone: "Asia/Seoul",
       dateStyle: "medium",
       timeStyle: "short",
-      hour12: false,
     });
   }
 
@@ -368,9 +469,3 @@ export default function BookDetail() {
     </section>
   );
 }
-
-
-
-
-
-
